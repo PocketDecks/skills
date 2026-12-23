@@ -67,4 +67,3 @@
 - Prove the deployed content, not only the deploy. Fetch the live data files (each public window variant and the un-suffixed file) and compare a named deck's values with the committed file, and grep the served HTML for the feature's markup, since the prerendered page is what crawlers and first paint see
 - Smoke-test production from its sitemap: fetch every `<loc>`, count response statuses, scan bodies for loopback hosts, compare a nonexistent route with a real one to catch fallback-only 200s, spot-check titles, canonicals and OG images, and fetch the assets each page type references. Report `checked=N problems=M` with the URL tested
 - When a workflow change depends on a merge made with `GITHUB_TOKEN`, check that a post-merge CI run was dispatched: Deploy accepts `workflow_run` CI for a push or a `workflow_dispatch` on `main`, and both freshness checks still run
-

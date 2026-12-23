@@ -61,4 +61,3 @@ Use when conflicts sit in generated files (`public/data/**`, `src/data/premium-d
 4. Compare regenerated `best-decks.json`, `matchup-data.json`, `historical-trends.json` and `card-scores.json` with `git show <main>:<path>` through `cmp -s` and require byte identity for untouched artefacts
 5. When `main` added an expansion, run `node scripts/build-deck-archive.mjs --eras` (routine mode throws a missing era for the new set), then the full prebuild chain and `yarn check:generated`
 6. Drop `-30d` copies of `card-scores` and `historical-trends` when `30d` is the default window: those stats are emitted unsuffixed, so `-30d` copies are stale; keep `-20d`
-

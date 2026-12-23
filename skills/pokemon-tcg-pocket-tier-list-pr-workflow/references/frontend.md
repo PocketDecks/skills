@@ -36,7 +36,7 @@
 
 ## Premium
 
-- The 30-day and all-time windows, and full movement data, are enforced by delivery. They are not in `public/data/`, the refresh uploads them to Firestore, and security rules allow reads only for an active entitlement. Nothing in the interface is blurred
+- The premium windows (`10d` and `all`) and full movement data are enforced by delivery. They are not in `public/data/`, the refresh uploads them to Firestore, and security rules allow reads only for an active entitlement. Nothing in the interface is blurred
 - New premium content follows the same path. Keep it out of the public files, load it through `src/app/premium-data.ts`, and cover the rule with `yarn test:rules`. A client-side gate over data the browser already holds is presentation, not enforcement; check with `curl` on the live URLs before claiming otherwise
 
 ## Consent and theme colours
@@ -60,11 +60,11 @@
 
 ## Windows, account scope and error surfaces
 
-- Scope every private read by account tier: a premium-window query (10d or all) uses the supporter scope prefix for that window in `decksKey`, `matchupsKey`, `metaShareKey`, `cardScoresKey` and `trendsKey`; public windows keep the shared key. `AuthContext` and `AccessEnded` call `removeQueries({ queryKey: supporterScopeKey })` on sign-out and UID change, and React Query can still return cached data while `enabled` is false
+- Scope every private read by account tier: `decksKey`, `matchupsKey`, `cardScoresKey` and `trendsKey` use the supporter scope prefix only for premium windows (10d or all), while `metaShareKey(window, "full")` is supporter-scoped in every window and the trimmed tier is shared in public windows. `AuthContext` and `AccessEnded` call `removeQueries({ queryKey: supporterScopeKey })` on sign-out and UID change, and React Query can still return cached data while `enabled` is false
 - Key scoping alone is not enough: gate rendered rows on `windowAllowedForAccount(account, window)` so a warm cache or a late response fetched for the previous account renders nothing while the next entitlement resolves
-- Mount `WindowToggle` at the route level as well as in child pages. The `DeckRoute` skeleton, error and empty branches have no child toggle, so a stalled load leaves zero buttons and no way to switch window; wrap the `DeckEmptyState` return too. Test the real error page, not a mocked child
+- Keep `WindowToggleBar` mounted in every deck route state: `DeckRoute` renders it above the skeleton, `DeckLoadError` renders it above its error message, and `DeckDetailPage` and `DeckFinderPage` render it in their error and empty branches. A state without the bar leaves a stalled load with no way to switch window; test the real error page (`DeckLoadError.test.tsx`), not a mocked child
 - Error surfaces name the window and the section: a failed hub file shows the card breakdown unavailable line with its window label, not the generic live-stats line; keep shared error strings section-neutral. When shortening a shared error string, grep the test tree for the old text first
-- Tier tiles show the sample count (`windowGames`) as a visible non-focusable badge and include it in the link accessible name, new decks included; reuse the existing pluralised count key rather than adding a literal, and add any new key to all 11 locales
+- Tier tiles show no game count: `DeckCard` has no games badge, and its accessible name is the deck name, the meta-share label and the guide label. Keep the sample count out of the tile and out of the accessible name; `DeckCard.test.tsx` pins that absence
 
 ## Premium loaders
 

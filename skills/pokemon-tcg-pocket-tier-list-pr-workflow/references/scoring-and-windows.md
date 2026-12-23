@@ -4,7 +4,7 @@
 
 ## Windows
 
-- Window ids and the default come from `scripts/meta-windows.mjs`: `10d`, `20d`, `30d` and `all`, with `20d` the default. Un-suffixed files carry the default window. `public/data/` holds the 10d and 20d files; 30d and all-time exist only as premium artefacts (`docs/how-to/publish-premium-data.md`), and the public meta-share files keep full entries for the free decks only
+- Window ids and the default come from `scripts/meta-windows.mjs`: `10d`, `20d`, `30d` and `all`, with `DEFAULT_WINDOW = "30d"`. `PREMIUM_WINDOWS` is `10d` and `all`; un-suffixed files carry the default window. `public/data/` holds the 20d and 30d files plus the un-suffixed defaults; 10d and all-time exist only as premium artefacts (`docs/how-to/publish-premium-data.md`), and the public meta-share files keep full entries for the free decks only
 - Recompute everything per window: field shares, Frequency Score, Power Score, the qualification gate and the archetype floor. Never relabel a since-release computation as a window
 - Every game inside a window weighs the same. Do not add a recency multiplier inside a window
 - Windows and score weights anchor on the newest data date, not the run clock, so a refresh that lands days after the last scrape still fills its windows. A rebuild over an unchanged raw store should reproduce the published scores; treat a difference as something to explain, starting with the card package and the listing store

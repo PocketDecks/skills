@@ -67,4 +67,4 @@
 
 - A guide's card, attack, ability and set mentions link per occurrence. Build a checked-in occurrence inventory (location, text, destination, resolved id) before editing, and render through a generator that preserves every visible byte while adding links
 - Resolve printings from the article's own context; repeated names across sets link only where the text names the printing, and the rest are recorded as unresolved with a reason. Never guess a printing
-- The article's publication decision is three layers that must agree: `content/pilot-guide-manifest.ts` (existence keys), `content/pilot-guides.ts` (lazy payload keyed `deckId::locale`) and the registry. A loaded record must re-check its own `deckId`, locale and publication contract, and the manifest drive must come from the same predicate as the page
+- The article's publication decision is three layers that must agree: `src/content/pilot-guide-manifest.ts` (existence keys), `src/content/pilot-guides.ts` (lazy payload keyed `deckId::locale`) and the registry. A loaded record must re-check its own `deckId`, locale and publication contract, and the manifest drive must come from the same predicate as the page
