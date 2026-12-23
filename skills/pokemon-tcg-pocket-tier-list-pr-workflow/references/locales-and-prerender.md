@@ -50,3 +50,21 @@
 
 - After `yarn build`, any static server pointed at `dist/` shows the prerendered HTML. `curl` and `grep` see only that prerendered shell
 - For the hydrated DOM (a table filled after a fetch, a link count, an absent notice), run this skill's probe from the repository root: `node <skill-dir>/scripts/probe-dist-route.js dist /statistics/ "No deck movement"`. It serves `dist/` on loopback only, aborts every outside request, and prints the title, deck-link count, which texts appear, page errors and the first body lines. The header of the script documents its environment variables
+
+## Adding a static page
+
+- A new page touches four files together: `scripts/routes.mjs` (`PAGE_ROUTES` entry with `prerender` and `sitemap` flags), `scripts/routes.d.mts` (`PageElement`), `src/App.tsx` (lazy import plus `PAGE_ELEMENTS`), and both `buildRouteMeta` and `buildJaRouteMeta` in `scripts/prerender-routes.js` (English title up to 75 characters, Japanese title with CJK up to 65 characters and unique across routes, Japanese description CJK and unique)
+- Three script tests pin the manifest literally: `routes.test.js` (`PRERENDER_ROUTES` order), `generate-sitemap.test.js` (url count; one per locale, two for en and ja), and `locale-pages.test.js` (every `ja/` page needs at least 100 visible CJK characters, so a genuine Japanese summary block is required). The alternate-graph test follows automatically once both locales prerender
+
+## Locale copy edits
+
+- Adding a key to eleven translation files works line by line: find the block, insert the new line with two-space indent and fix the comma on the previous line, then validate with `json.loads` before writing. Never re-serialise the whole file for a value swap; replace the exact old value once and keep newline style
+- A key removed from English must be removed from all eleven files, or the parity test's stale-key side fails
+- i18next falls back to English `_other` when a locale's plural category is missing; Romanian needs `_one`, `_few` and `_other` for counts 0, 2 and 101. Add the key family to `PLURAL_PATTERN` in the parity test and assert the runtime `exactUsedKey` with `i18next.createInstance()`
+- Rich-text markers (`<em>...</em>`, `<0>...`) are shared between features: replace the specific key's line, never a global string replace. Emoji, emphasis and display jokes survive translation verbatim
+
+## Guide card links
+
+- A guide's card, attack, ability and set mentions link per occurrence. Build a checked-in occurrence inventory (location, text, destination, resolved id) before editing, and render through a generator that preserves every visible byte while adding links
+- Resolve printings from the article's own context; repeated names across sets link only where the text names the printing, and the rest are recorded as unresolved with a reason. Never guess a printing
+- The article's publication decision is three layers that must agree: `content/pilot-guide-manifest.ts` (existence keys), `content/pilot-guides.ts` (lazy payload keyed `deckId::locale`) and the registry. A loaded record must re-check its own `deckId`, locale and publication contract, and the manifest drive must come from the same predicate as the page

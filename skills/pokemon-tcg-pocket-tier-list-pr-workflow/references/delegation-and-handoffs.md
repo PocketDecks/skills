@@ -51,3 +51,10 @@ Before answering a question about "the new X", find which layer owns X. JSON-LD 
 - When repairing someone else's reverted or half-finished work, label every prior account as unverified. Only `git diff origin/main...HEAD` and the current repository state count as ground truth, and the first step produces a plan only, with execution after the maintainer approves it
 - For an ambiguous data-backed request, inspect the existing producer and consumer, list the smallest readings, and ask one question when they lead to different work. Then add a producer-to-consumer acceptance test and render the result where the user will see it. Label fixtures by purpose; a fixture built for one feature is not evidence for another
 - When a brief is amended mid-work, the latest amendment wins. Re-read it, record the corrected literal names and output shape, and add a focused regression for the amendment before reusing earlier tests
+
+## Owner brief rounds
+
+- A QA or task brief the maintainer forwards into the working chat is adopted on arrival. A "draft only" or "has not been sent" header describes the document's origin, not a missing approval; if several versions arrive, the latest governs
+- Reply before work in the brief's exact format (`ACK: <task>`), then close with `DONE: <task> | <exact head> | <evidence> | <dispositions>` or `BLOCKED: <task> | <reason>`
+- When one acceptance item is gated on an owner decision, do the authorised items and mark the gated item with an explicit owner-facing disposition. Never claim the whole scope complete while an item waits, and never narrow the acceptance list silently. Propose exact wording for gated prose and change nothing until approved
+- A handback anchors to the final head, separates your measurements from another agent's reproduction, names open policy items in their own section, lists the named negative controls with their caught status and restored hashes, and records the environment gaps (for example no Java for `test:rules`) as untested

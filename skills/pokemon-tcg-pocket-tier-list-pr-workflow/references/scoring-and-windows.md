@@ -50,3 +50,10 @@ When an independent recompute disagrees with the producer, suspect the recompute
 - `matchup-data` counts every player's games for the archetype inside the window, far more than its list count suggests. Cite both with care
 - `meta-share` shares count qualified games only, so a deck played widely but poorly can read 0% share despite many games
 - Resolve card ids through the pinned card package, never from memory
+
+## Hub statistics populations
+
+- Every hub figure names its population at the render point, in its label or a note directly under the value. A figure computed over one variant set never sits under a label for another, and a variant-specific figure never carries an archetype-wide label. The stat band, the SEO live-status sentence and any borrowed section each need their own population check
+- Combined totals aggregate counts then divide: sum the variants' win rates times their own `totalGames` (the synthetic `Total` matchup row) and their share counts over the shared field denominator (`windowGames`); never average percentages, sum shares or substitute the strongest variant. Report the win-rate and share populations separately, each with its own variant and game counts
+- Missingness is not zero: with no usable Total the combined win rate is unavailable (show the strongest variant under its own label, or omit it); with absent share data the combined share is `null` and the stat is omitted, never `0.0%`. The SEO sentence branches on each figure's own availability, and placeholders bind to the clause they sit in
+- A shared core card list is the intersection across every variant list in scope, at the minimum copy count; dedupe repeated `count:id` entries first. Never substitute the strongest or newest list, and render an empty intersection as its empty state. Label the core's scope when it differs from the statistics scope

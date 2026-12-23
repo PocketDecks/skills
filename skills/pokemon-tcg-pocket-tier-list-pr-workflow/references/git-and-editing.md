@@ -49,3 +49,16 @@ How to change files without collateral churn, repair local history, and resolve 
 
 - In `THIRD_PARTY_NOTICES.md`, never splice, reorder or reflow an existing licence block. Add a new attribution as its own section after the last complete block, and check with `git diff` that every existing line is untouched
 - When reusing a credited asset elsewhere, keep its existing credit
+- Merge with `--no-commit` and read every conflict hunk before resolving. Keep the side that states the invariant more generally plus the branch's additions, prove it with `git diff origin/main -- <file>` showing only branch additions, and run `node --check` on scripts; a scripted marker strip can leave a dangling operator at the join
+
+## Generated-data conflicts
+
+Use when conflicts sit in generated files (`public/data/**`, `src/data/premium-deck-slugs.json`, `scripts/data/era-memberships.json`, `firebase.json`) and the branch changes derived-artefact policy. Resolve by regenerating from the canonical raw store, not by taking either side
+
+1. Resolve the merge with `main`'s generated files (`git checkout --theirs -- <paths>`, `git add -u`) and commit before running generators; archive and era generators read `git log` for `public/data/best-decks.json`
+2. Align the analysis runtime with the merged lock: probe `require.resolve("pokemon-tcg-pocket-cards/data/v5/cards.min.json")` from `analysis/`, replace a symlinked `analysis/node_modules` with a real tree matching the lock, and copy in the gitignored `.env` and raw store
+3. Run `analysis/src/get-best-decks.ts` through `./node_modules/.bin/ts-node` with the pinned Node and `TMPDIR=/tmp`, redirecting output to a file; never pipe a ts-node run through a filter
+4. Compare regenerated `best-decks.json`, `matchup-data.json`, `historical-trends.json` and `card-scores.json` with `git show <main>:<path>` through `cmp -s` and require byte identity for untouched artefacts
+5. When `main` added an expansion, run `node scripts/build-deck-archive.mjs --eras` (routine mode throws a missing era for the new set), then the full prebuild chain and `yarn check:generated`
+6. Drop `-30d` copies of `card-scores` and `historical-trends` when `30d` is the default window: those stats are emitted unsuffixed, so `-30d` copies are stale; keep `-20d`
+
