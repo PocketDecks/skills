@@ -39,3 +39,23 @@
 - When the code is already correct, the deliverable is the missing regression test plus any remaining hole, and the PR body says which part was already fixed. Do not invent a change to match the issue title
 - Read the acceptance criteria for cases the title omits (status classes, boundary inputs). A reviewer quoting one of them is quoting the issue, not widening scope
 - Guard scripts that compare SHAs compare by prefix: `git rev-parse --short` can return seven or more characters depending on the object store
+
+## Archive era publications
+
+- `scripts/build-deck-archive.mjs` records, per variant, dated `eras` sightings from stored hubs and the live snapshot. Era boundaries come from the installed `pokemon-tcg-pocket-cards` expansion dates through `isListedExpansion`; exclude special packs (for example `/^p[a-z]$/`) so an overlapping release date cannot create an empty era, and never derive boundaries from a hand-kept deluxe list
+- Default generation updates only the current era from live `best-decks.json` rows and the existing hub files. `--seed` and `--eras` are the explicit Git-history rebuild paths and the default must not invoke git. On a full rebuild compute sightings from retained publications (dedupe per variant per era) and rebuild `record.eras` for every variant
+- Store per-era SHA-256 hashes of sorted `variant|date` pairs in `scripts/data/era-memberships.json`. `--check` validates closed-era hashes and excludes only the current era; reject a mismatch before writing. Keep the manifest under `scripts/` so probe copies that carry `scripts/` include it
+- Routine mode rejects a missing stored era instead of writing empty data. Verify on a disposable copy: baseline `--check` exits 0; removing a closed-era marker makes `--check` and rewrite exit 1 and leaves it removed. `--eras` silently writes nothing when `readExpansions()` returns `[]`, so install from the lockfile first
+- After a full rebuild regenerate the hub files and manifest with `--eras`, run `--check`, and assert exact `(era, variant, date)` agreement against independently retained publications: zero missing and zero extra rows
+
+## Premium artefacts and deployment
+
+- `public/data/data-version.json` is the SHA-256 prefix over `PREMIUM_ARTEFACT_NAMES`; Deploy runs `yarn verify:premium` against Firestore before serving live. Merge a version bump only after its premium artefacts are published for that version, or production serves the previous build and Deploy goes red
+- To recover an unpublished version: a scratch worktree at the version-introducing commit, real installs matching the lockfiles, the gitignored `.env` copied in, `ts-node src/get-best-decks.ts` from `analysis/`, then recompute `premiumVersion(files)` over `PREMIUM_ARTEFACT_NAMES` and require an exact match with the committed `data-version.json`. Run `publish-premium.ts --dry-run`, the real publish, then `verify-premium.ts`, rerun the failed Deploy job and check the live page
+- CI's `premium` job verifies the exact head (skipped for Dependabot actors and forks); `yarn verify:premium` needs `FIREBASE_PREMIUM_VERIFIER` and cannot run locally without it
+
+## Refresh-job tests and generated output
+
+- Add any generated output to `REFRESH_OUTPUT_FILES` in `analysis/scripts/refresh-outputs.ts` and to the fixed-order expectation in `analysis/src/__tests__/refresh-job-lists.test.ts`; `TRACKED_OUTPUTS`, `classifyRefresh` and `stageRefresh` all derive from that list, and an omitted file stays stranded in the scratch worktree
+- Keep the main refresh-job suite under about 1,000 lines. Split cohesive scenario groups into `refresh-job-<topic>.test.ts` with shared fixture builders in `refresh-job-fixture.ts`, never imported from a `.test.ts` file, and add each new file that imports `../../scripts/refresh-job` to `PERMITTED_CROSSINGS` with its specifier and a reason over 20 characters
+- Fixture command matchers narrow to the exact argument shape; identical command text in two phases needs occurrence counting. Give any secondary guard a clean value in the fixture, or a mutant of the first guard still passes through the second

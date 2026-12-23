@@ -38,3 +38,15 @@ Failures that read like product defects but come from the test set-up. The front
 - When a pipeline type gains a required field, grep the test tree for fixtures of that type, fetch mocks included, and add the field. An `as unknown as` cast hides the gap until render. Prefer adding the field over making it optional
 - After a rename, grep `src/`, `analysis/` and `docs/` for the old name. A stray fixture or doc table row survives the typecheck and ships the old contract
 - A display change that adds i18n keys owns all eleven `src/locales/*_translation.json` files in the same commit, because `src/locales/__tests__/translation-parity.test.ts` fails on any key English has and another locale lacks
+
+## Later test seams
+
+- `localStorage` persists across tests in one file just like `sessionStorage`; clear both storage keys in `beforeEach` for any suite that mounts a persistence provider
+- An async state update driven by a lazy import or promise resolves outside `act()`. Await the same promise inside `await act(async () => { await loadAcquisition(); })` before asserting, rather than blaming the component
+- `vi.mock` a module with `importOriginal` when sibling exports must survive, and remember `vi.mock` paths resolve from the test file
+- `userEvent.click` moves the pointer first (pointerover and pointerenter before down and up). On a control that opens on hover, that click is a close press; for keyboard-activation semantics use `fireEvent.click` on a natively focused element, and for pointer semantics assert the approach-then-press sequence
+- A module-level cached promise leaks across tests even with `vi.resetModules` when the test imports the module once at the top: split probe tests into their own file, or re-import after resetting modules in `beforeEach`
+- `getComputedStyle` in jsdom returns literal `var(--token)` strings and resolves opacity, so contrast guards must resolve tokens themselves and walk ancestors for painted backgrounds
+- A test that writes a file at a fixed path fails under a read-only sandbox and litters the worktree; give it a disposable fixture with cleanup, or no file at all
+- Assert `T[]`, not `Array<T>`, in new TypeScript test annotations (`array-type`), and build complete typed factory objects instead of `as unknown as` casts
+- A test that needs a machine feature probes for it; see [test-integrity.md](test-integrity.md)

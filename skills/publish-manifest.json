@@ -2,8 +2,9 @@
   "skill": "pokemon-tcg-pocket-tier-list-pr-workflow",
   "workingCopy": "the Hermes profile copy of this skill",
   "published": [
-    "SKILL.md",
     "LICENSE",
+    "SKILL.md",
+    "references/browser-checks.md",
     "references/card-data.md",
     "references/ci-and-deploys.md",
     "references/deck-naming.md",
@@ -11,8 +12,11 @@
     "references/frontend.md",
     "references/gates-and-environment.md",
     "references/git-and-editing.md",
+    "references/lint-rules.md",
     "references/locales-and-prerender.md",
+    "references/performance.md",
     "references/pipeline.md",
+    "references/review-rounds.md",
     "references/scoring-and-windows.md",
     "references/test-integrity.md",
     "references/testing-quirks.md",
@@ -21,7 +25,11 @@
   ],
   "frontmatter": {
     "license": "AGPL-3.0-or-later",
-    "dropKeys": ["version", "author", "metadata"]
+    "dropKeys": [
+      "version",
+      "author",
+      "metadata"
+    ]
   },
   "promotion": [
     "Copy only the published files from the working copy",

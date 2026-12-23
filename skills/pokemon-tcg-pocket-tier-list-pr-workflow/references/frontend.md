@@ -36,7 +36,7 @@
 
 ## Premium
 
-- The 30-day and all-time windows, and full movement data, are enforced by delivery. They are not in `public/data/`, the refresh uploads them to Firestore, and security rules allow reads only for an active entitlement. Nothing in the interface is blurred
+- The premium windows (`10d` and `all`) and full movement data are enforced by delivery. They are not in `public/data/`, the refresh uploads them to Firestore, and security rules allow reads only for an active entitlement. Nothing in the interface is blurred
 - New premium content follows the same path. Keep it out of the public files, load it through `src/app/premium-data.ts`, and cover the rule with `yarn test:rules`. A client-side gate over data the browser already holds is presentation, not enforcement; check with `curl` on the live URLs before claiming otherwise
 
 ## Consent and theme colours
@@ -48,3 +48,44 @@
 - Probe rendered colours in a browser in both themes after confirming the active `data-theme` and `color-scheme`. Parse final values, composite alpha over the real background and compare contrast ratios for text on accent fills, chart ticks, tooltips and focus rings separately
 - For prerendered pages, wait for route readiness, then clear transient runtime theme state immediately before serialising, and test that event order
 - When a review asks for a resolved colour, do not weaken the test to a token string because jsdom cannot resolve it. Add the smallest runtime probe that fails when the rendered colour is wrong
+
+## Missing-card persistence and acquisition
+
+- Collection marks persist to localStorage under `pd-missing-v1` and undo history under `pd-missing-history-v1`. Persist both keys as one unit: read the previous pair first and restore both if either write fails, or a reload gives undo a stale batch. Clear BOTH keys in `beforeEach` of every test that mounts the provider
+- `canUndo` is true whenever marks exist, even with unusable history: undo with an empty history removes the whole current batch as one action. Missing, corrupt or inconsistent history all take that marks-only path (an inconsistent batch pops without touching marks). A versioned key without a recovery path strands real visitor data behind a disabled button. The marks-only recovery stores no replacement batch
+- A storage-failure test that stubs `setItem` must forward successful operations to the real storage and assert the intermediate write and the revert; a stub returning `undefined` for every key passes with the restoration branch deleted. Guard storage reads the same way: a denied getter throws on access and an unguarded read unmounts the hydrated client. Both loads sit in try blocks and degrade to in-memory persistence
+- Swap affordability is `2 - marks >= required` per card, the same required/available model as `isAffordable`; a sum of marks per id labels an affordable swap as missing. Marks are per printing id and global across the site, not per deck
+- Acquisition amounts (pack points, trade cost) come from the generated subset `src/content/acquisition.min.json` (`p`, `pp`, `tc`), built by `scripts/generate-acquisition.mjs` from the installed collection export, never from the core export. Load it lazily only when marks exist and prove an unmarked deck makes zero requests; unknown ids show an explicit no-data label, and every amount sits beside its translated label
+- Keep the privacy paragraph's wording aligned with the actual browser persistence: local storage on the device surviving a reload, nothing sent anywhere, and the existing clearing controls. Assert storage and clearing phrases per locale and reject the old memory-only wording
+
+## Windows, account scope and error surfaces
+
+- Scope every private read by account tier: `decksKey`, `matchupsKey`, `cardScoresKey` and `trendsKey` use the supporter scope prefix only for premium windows (10d or all), while `metaShareKey(window, "full")` is supporter-scoped in every window and the trimmed tier is shared in public windows. `AuthContext` and `AccessEnded` call `removeQueries({ queryKey: supporterScopeKey })` on sign-out and UID change, and React Query can still return cached data while `enabled` is false
+- Key scoping alone is not enough: gate rendered rows on `windowAllowedForAccount(account, window)` so a warm cache or a late response fetched for the previous account renders nothing while the next entitlement resolves
+- Keep `WindowToggleBar` mounted in the loading, error and empty deck states: `DeckRoute` renders it above the skeleton, `DeckLoadError` renders it above its error message, and `DeckDetailPage` and `DeckFinderPage` render it in their error and empty branches. A state without the bar leaves a stalled load with no way to switch window; test the real error page (`DeckLoadError.test.tsx`), not a mocked child
+- Error surfaces name the window and the section: a failed hub file shows the card breakdown unavailable line with its window label, not the generic live-stats line; keep shared error strings section-neutral. When shortening a shared error string, grep the test tree for the old text first
+- Tier tiles show no game count: `DeckCard` has no games badge, and its accessible name is the deck name, the meta-share label and the guide label. Keep the sample count out of the tile and out of the accessible name; `DeckCard.test.tsx` pins that absence
+
+## Premium loaders
+
+- Keep SDK imports lazy. A `vi.mock` of an external package does not reach a dynamic `import()` inside the production module; route that import through a thin local module that statically re-exports the SDK, and keep the production import dynamic so module-load tests still see no SDK read until a load starts
+- Key a shared refresh by the stale version plus a published-version counter held in the QueryClient and advanced whenever a published version is accepted. Do not key on `dataUpdatedAt` (millisecond collisions). A changed-version refresh advances the counter; a same-version refresh leaves it unchanged and drops its entry so the next load rechecks the manifest
+- A delayed caller can replay a cached refresh after another load advanced the version: read the current cached version immediately after the shared refresh resolves and use it for the artefact retry, while still sharing the one in-flight request. A no-progress refresh leaves the version cache and counter untouched
+
+## Consent v3 upgrade
+
+- The v3 stack is `c15t` and `@c15t/react` at matching versions plus `@c15t/integrations` (replacing `@c15t/scripts`), with `gtag` imported from `@c15t/integrations/google-tag`; `@c15t/translations` keeps its own version
+- Policy packs become `src/consent/policy-rules.mjs` (`policyRulePresets`, `PolicyRule[]`); `consent.categories` and `consent.scopeMode` move to the top level of each rule; `resolvePolicyRules({ rules, countryCode, regionCode })` replaces `OfflineClient(...).init(...)`. Keep `worldOptOutNoPrompt()` so the no-banner default and `ConsentDialogLink` survive, add `match.regionFallbacks` where a known country without a region would fall to the European opt-in rule, and keep `privacySignals.gpc.denyCategories`
+- Provider: `ConsentProvider as C15tProvider` with `mode: local({ policyRules, acknowledgeNoRecords: true })`, `styles: false`, the bundled `@c15t/react/styles.css` after `layers.css`, and `ConsentTheme` inside the provider. `useConsent("marketing")` replaces `useConsentManager().has("marketing")`. The banner renders as a `region` in the provider tree; add `[data-testid="consent-banner-root"]` to `OPEN_MODAL_SELECTOR` in `popup-focus.ts`
+- Add an upgrade test with a current `Date.now()` timestamp and the exact material policy fingerprint of the retired v2 pack: a valid v2 cookie triggers a fresh choice (both marketing and measurement false, no non-default Google Tag `consent` command published, banner shown, a fresh `save("all")` grants both). A modified v3 rule computes `policy-changed:<hash>` and fails closed
+- A compact v2 cookie string parses as `legacy-v2` only when its material fingerprint matches; do not claim silent choice carryover without proving the match. Assert Japanese copy through the rendered provider rather than a key in `@c15t/translations/all`
+- An assertion limited to the initial denied `consent` default does not prove a stored v2 grant stays inactive: v3 honours a valid v2 grant whose fingerprint matches and can publish an `update` command before any fresh choice. Probe `useConsent` and every non-default `consent` command
+
+## Share cards, charts and image fallbacks
+
+- Canvas cannot read CSS variables: resolve theme tokens to hex through the theme tokens before painting. A blob preview needs `blob:` in both `img-src` and `connect-src`, and the CSP from `firebase.json` must be tested on the served production build
+- QR preload `<img>` elements rendered by `qrcode.react` carry no alt attribute; set `alt=""` on both hosts through a callback-ref effect, since reading `ref.current` during render captures null on first mount. Test with a mock that emits the img without alt
+- Recharts does not pass centre or radius into a custom graphical child in this version; draw reference geometry as a measured overlay that observes the chart frame (`ResizeObserver`, guarded for jsdom) and derives radius from one helper. Captions that state a count name the plotted point count, not table rows; keep both hint keys in step in every locale
+- Fit an export to the worst legal input before fixing its height: count rows, title lines and the QR block, wrap titles word by word, fall back from a failed thumbnail to the full image and then an explicit placeholder, and version export state by build so a stale completion cannot restore. Read the saved PNG, not canvas coordinates
+- A failed generated thumbnail falls back to the remote card image, which must reproduce the crop (`DECK_THUMB_CROP` from `scripts/deck-thumbs.mjs`) through a transform and `data-fallback="true"`, or the tile shows the pale text box. Generate thumbs for the union of ids across every window artefact and the deck archive, lowercased
+- Vendor brand marks ship from the vendor's official asset page with its official viewBox and fill, kept in theme tokens; pin the viewBox and a path fragment in a component test and verify computed fill and overflow in a real browser. Never redraw or recolour a mark

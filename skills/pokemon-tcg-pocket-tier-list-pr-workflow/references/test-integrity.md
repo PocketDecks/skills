@@ -79,3 +79,25 @@ Variations:
 
 - jsdom leaves `var(--token)` unresolved, and styled-components applies styles through generated classes, so `toHaveStyle` shows wiring at most. For a displayed colour, read the browser's computed style, or parse tokens and composite alpha over the real background, in both themes. Keep the source guard as a separate check
 - Prefer asserting that an element is present or absent over asserting its style, whenever the behaviour can be expressed that way
+
+## Later rounds
+
+- When a red-proof stays green, check the test's own premise before restructuring the assertion: an interaction the test assumes may never fire. In jsdom a synthetic mouse event never blurs the focused element and `fireEvent.focus` does not fire `focusout` on the previous target; establish real focus with `element.focus()` first, then fire the departure
+- Apply the mutant as an exact string replacement with an assertion that the old text occurs once. Confirm the mutated line is on disk before trusting the failure (a shell one-liner with backticks or `$` can silently match nothing), then restore from a byte backup and compare SHA-256
+- Require the named test in the failure list and strip ANSI codes before matching; a non-zero exit can come from a different test, and a mutant that only breaks compilation reports nothing
+- Put a new regression assertion in the exact file the mutation command selects: Vitest path filters match filenames, and a sibling file may not run
+- A test that only reads source text (`expect(source).toContain(...)`) stays green when the call's result is thrown away. Call the function or mock the spawn and fetch boundary and assert what it receives
+- Never copy old code into a test. Put the old code back in the production file as the mutant; every `expect()` subject must come from a production import
+- A fixture that gives the source under test and its rival the same values cannot tell them apart. When code must read A and not B, give them different values, then change one at a time
+- If code keeps the best N items, give the fixture more strong candidates than slots, from the real producer; and give every rejected ordering its own winner (power, meta, share and input order all distinct)
+- A test that matches a message or template takes it from the producer's own builder or real refusal, with one case per producer message. A near miss that shares a prefix proves the matcher
+- Pin generator order when one generated file feeds another; add a recording runner asserting the relative call order and prove it with a mutant of the old order
+- A test needing a machine feature (locale, binary, font, host) probes for it and uses `it.runIf`; pair it with a deterministic check at the same seam that holds on every runner (spawn `process.execPath` with `-e`). Run the mutation proof with the feature present and with the probe forced off
+- A focus or tab-order claim needs a traversal (assert where focus lands after each Tab and what it announces), not an attribute count: a `<button>` is a tab stop without a `tabindex` attribute
+- Clear a mock before render, not after: `mockClear()` after render erases a call the component made on mount. For a lazy import guard, await the import or a real flush before asserting absence, and assert the positive path in the same file
+- A negative-control fixture needs real identifiers: a placeholder id the builder discards makes a fallback test pass with the fallback deleted
+- Use `mockImplementation(() => Promise.resolve(new Response(...)))` for fetch stubs: `mockResolvedValue` hands every retry the same consumed body and fails with `Body is unusable: Body has already been read`
+- Prove each new guard's own premise in the harness (for example that a spacer shifted the trigger) before asserting the consequence, or the row compares the panel with itself
+- A whole-directory publish deletes untracked files the previous generation held; stage and report the deletions with the refresh
+- Label a healthy-input negative control as a control, not coverage: a fix that only adds problems cannot make it fail
+- Add any test that imports from `analysis/scripts/` to `PERMITTED_CROSSINGS` in `layering.test.ts` with its specifier and a reason, and import with a literal path; a computed path dodges the scan the guard exists to make
